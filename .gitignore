@@ -1,0 +1,16 @@
+# Node / Backend
+node_modules/
+.env
+*.log
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+**/android/.gradle/
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+*.iml
+.idea/
+.vscode/
