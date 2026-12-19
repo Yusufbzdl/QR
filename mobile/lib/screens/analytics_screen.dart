@@ -30,6 +30,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
+  Color _categoryColor(String cat) {
+    switch (cat) {
+      case 'Elektronik':
+        return AppColors.secondary;
+      case 'Gıda':
+        return AppColors.primary;
+      case 'Temizlik':
+        return AppColors.warning;
+      case 'Giyim':
+        return const Color(0xFF7C3AED);
+      default:
+        return AppColors.muted;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -48,9 +63,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         final totalCatSum = sortedCats.fold(0.0, (s, e) => s + e.value);
 
         final pricePoints = widget.store.getPriceHistory(_itemQuery);
-        final minPrice = pricePoints.isNotEmpty
-            ? pricePoints.map((e) => e.unitPrice).reduce((a, b) => a < b ? a : b)
-            : null;
+        double? minPrice;
+        double? maxPrice;
+        if (pricePoints.isNotEmpty) {
+          minPrice = pricePoints.map((e) => e.unitPrice).reduce((a, b) => a < b ? a : b);
+          maxPrice = pricePoints.map((e) => e.unitPrice).reduce((a, b) => a > b ? a : b);
+        }
 
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -90,6 +108,27 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (totalCatSum > 0) ...[
+                      const SizedBox(height: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          height: 10,
+                          child: Row(
+                            children: sortedCats.map((entry) {
+                              final flex = ((entry.value / totalCatSum) * 1000).round().clamp(1, 1000);
+                              return Expanded(
+                                flex: flex,
+                                child: Container(
+                                  margin: const EdgeInsets.only(right: 1.5),
+                                  color: _categoryColor(entry.key),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -111,14 +150,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               ? (entry.value / totalCatSum).clamp(0.0, 1.0)
                               : 0.0;
                           final pct = (ratio * 100).toStringAsFixed(0);
+                          final color = _categoryColor(entry.key);
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Column(
                               children: [
                                 Row(
                                   children: [
-                                    Icon(_categoryIcon(entry.key),
-                                        size: 18, color: AppColors.primary),
+                                    Icon(_categoryIcon(entry.key), size: 18, color: color),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(entry.key,
@@ -135,7 +174,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   value: ratio,
                                   minHeight: 8,
                                   backgroundColor: AppColors.border,
-                                  color: AppColors.primary,
+                                  color: color,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ],
@@ -160,6 +199,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
               onChanged: (v) => setState(() => _itemQuery = v),
             ),
+            if (minPrice != null && maxPrice != null && maxPrice > minPrice) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.savings_outlined, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Bu üründe en uygun markette birim başına ${(maxPrice - minPrice).toStringAsFixed(2)} ₺ tasarruf fırsatı var.',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             if (pricePoints.isEmpty)
               const Text('Eşleşen ürün fiyat kaydı bulunamadı.',

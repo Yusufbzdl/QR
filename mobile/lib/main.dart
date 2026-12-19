@@ -53,7 +53,10 @@ class _HomeShellState extends State<HomeShell> {
     ];
 
     final pages = [
-      ReceiptListScreen(store: _store),
+      ReceiptListScreen(
+        store: _store,
+        onQuickScan: () => setState(() => _currentIndex = 1),
+      ),
       ScanScreen(
         store: _store,
         onReceiptSaved: () => setState(() => _currentIndex = 0),
@@ -62,57 +65,82 @@ class _HomeShellState extends State<HomeShell> {
       AnalyticsScreen(store: _store),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          titles[_currentIndex],
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Cüzdan & Paketler',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ProfileScreen(store: _store)),
+    return AnimatedBuilder(
+      animation: _store,
+      builder: (context, _) {
+        final planLabel = _store.planTier == 'pro'
+            ? 'PRO'
+            : (_store.planTier == 'corporate' ? 'KURUMSAL' : 'FREE');
+        final planColor = _store.planTier == 'corporate'
+            ? AppColors.secondary
+            : (_store.planTier == 'pro' ? AppColors.primary : AppColors.muted);
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              titles[_currentIndex],
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: ActionChip(
+                  label: Text(
+                    planLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: planColor,
+                    ),
+                  ),
+                  backgroundColor: planColor.withValues(alpha: 0.1),
+                  side: BorderSide.none,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ProfileScreen(store: _store)),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cüzdan & Paketler',
+                icon: const Icon(Icons.account_circle_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ProfileScreen(store: _store)),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: AnimatedBuilder(
-        animation: _store,
-        builder: (context, _) {
-          if (_store.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return pages[_currentIndex];
-        },
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Fişlerim',
+          body: _store.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : pages[_currentIndex],
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: 'Fişlerim',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.qr_code_scanner_outlined),
+                selectedIcon: Icon(Icons.qr_code_scanner),
+                label: 'Tara',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.verified_user_outlined),
+                selectedIcon: Icon(Icons.verified_user),
+                label: 'Garantiler',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.analytics_outlined),
+                selectedIcon: Icon(Icons.analytics),
+                label: 'Analiz',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner_outlined),
-            selectedIcon: Icon(Icons.qr_code_scanner),
-            label: 'Tara',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.verified_user_outlined),
-            selectedIcon: Icon(Icons.verified_user),
-            label: 'Garantiler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics),
-            label: 'Analiz',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

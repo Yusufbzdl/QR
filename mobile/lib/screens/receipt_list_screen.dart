@@ -7,7 +7,8 @@ import '../theme/app_theme.dart';
 
 class ReceiptListScreen extends StatefulWidget {
   final WalletStore store;
-  const ReceiptListScreen({super.key, required this.store});
+  final VoidCallback? onQuickScan;
+  const ReceiptListScreen({super.key, required this.store, this.onQuickScan});
 
   @override
   State<ReceiptListScreen> createState() => _ReceiptListScreenState();
@@ -95,36 +96,79 @@ class _ReceiptListScreenState extends State<ReceiptListScreen> {
                           ),
                         ],
                       ),
-                      child: Row(
+                      child: Column(
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Bu Ayki Harcama',
-                                  style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Bu Ayki Harcama',
+                                      style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${monthTotal.toStringAsFixed(2)} ₺',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 25,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${monthTotal.toStringAsFixed(2)} ₺',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.w800,
+                              ),
+                              _StatPill(
+                                label: 'Fiş',
+                                value: '${widget.store.receipts.length}',
+                              ),
+                              const SizedBox(width: 8),
+                              _StatPill(
+                                label: 'Garanti',
+                                value: '$activeWarranties',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: AppColors.primary,
+                                    visualDensity: VisualDensity.compact,
                                   ),
+                                  onPressed: widget.onQuickScan,
+                                  icon: const Icon(Icons.qr_code_scanner, size: 18),
+                                  label: const Text('Hızlı QR Tara', style: TextStyle(fontWeight: FontWeight.w700)),
                                 ),
-                              ],
-                            ),
-                          ),
-                          _StatPill(
-                            label: 'Fiş',
-                            value: '${widget.store.receipts.length}',
-                          ),
-                          const SizedBox(width: 8),
-                          _StatPill(
-                            label: 'Garanti',
-                            value: '$activeWarranties',
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: Colors.white54),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () {
+                                    final csv = widget.store.exportReceiptsCsv();
+                                    Clipboard.setData(ClipboardData(text: csv));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Excel/CSV özeti panoya kopyalandı'),
+                                        backgroundColor: AppColors.primary,
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.download_outlined, size: 18),
+                                  label: const Text('CSV Aktar', style: TextStyle(fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
